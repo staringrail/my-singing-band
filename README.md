@@ -91,7 +91,8 @@ decide the player (`vocals`, `backing`, `drums`, `bass`, `guitar`, `piano`…).
 
 GitHub Actions builds it on every push, then installs it on a clean Windows
 machine, splits a song with the real models and uninstalls it. To publish a
-release, update `docs/release-notes.md` and push a tag:
+release, update `docs/release-notes.md` and push a tag (or create one on the
+Releases page); the installer is attached when the build passes:
 
 ```
 git tag v0.1.0

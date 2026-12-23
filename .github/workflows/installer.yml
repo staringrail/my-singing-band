@@ -58,4 +58,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd dist && sha256sum *.exe > SHA256SUMS.txt && cd ..
-          gh release create "$GITHUB_REF_NAME" dist/* --title "My Singing Band ${GITHUB_REF_NAME#v}" --notes-file docs/release-notes.md
+          # the release may already exist if the tag was made on the Releases page
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --draft
+          gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+          gh release edit "$GITHUB_REF_NAME" --draft=false --title "My Singing Band ${GITHUB_REF_NAME#v}" --notes-file docs/release-notes.md
