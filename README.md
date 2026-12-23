@@ -12,17 +12,25 @@ click a fan to make them cheer.
 
 ## Install (Windows)
 
-There's no installer to download yet; until the first release, use
-[Run from source](#run-from-source).
+1. Download `MySingingBand-Setup-x.y.z.exe` from the
+   [latest release](https://github.com/staringrail/my-singing-band/releases/latest).
+2. Run it. It needs no admin rights and brings its own Python and ffmpeg.
+3. Start **My Singing Band**. It opens in your browser, and you can play the
+   demo song straight away.
 
-Once there is one: download `MySingingBand-Setup-x.y.z.exe` from the Releases
-page and run it. No admin rights and no Python needed: the installer brings its own. The first
-start downloads the song splitter (a few GB, uses your NVIDIA card if you have
-one); after that it opens straight away. Songs and AI models are kept in
-`%LOCALAPPDATA%\MySingingBand`; the uninstaller asks before deleting them.
+The first time you start it, the AI song splitter downloads in the background:
+several GB with an NVIDIA card, less without. Keep the app's window open until
+it says it's ready. The first song you split also downloads the AI models
+(~1.6 GB). After that, nothing more needs downloading.
+
+You need 64-bit Windows 10 or 11 and about 10 GB of free space. An NVIDIA card
+makes splitting much faster, but it works without one.
 
 Windows may show a SmartScreen warning ("unrecognized app") because the
 installer isn't code-signed: click **More info > Run anyway**.
+
+Songs and AI models are kept in `%LOCALAPPDATA%\MySingingBand`; the uninstaller
+asks before deleting them.
 
 ## Run from source
 
@@ -81,18 +89,26 @@ decide the player (`vocals`, `backing`, `drums`, `bass`, `guitar`, `piano`…).
 
 ## Building the installer
 
+GitHub Actions builds it on every push, then installs it on a clean Windows
+machine, splits a song with the real models and uninstalls it. To publish a
+release, update `docs/release-notes.md` and push a tag:
+
+```
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+To build it yourself (needs Go):
+
 ```
 powershell -ExecutionPolicy Bypass -File installer\build.ps1 -Version 0.1.0
 ```
 
-Gathers a private embeddable Python 3.11, ffmpeg and the Go launcher
-(`installer/launcher`) into `installer/build`, installs Inno Setup if needed,
-and writes `dist/MySingingBand-Setup-0.1.0.exe` (~60 MB). Upload that file to a
-GitHub Release.
-
-The launcher (`MySingingBand.exe`) does on first start what `start.bat` does:
-installs pip and the packages into the private Python, then starts the server
-and opens the browser. Closing its window quits the app.
+- `installer/build.ps1` gathers a private Python 3.11 with the app's packages,
+  ffmpeg and the launcher, then runs Inno Setup.
+- `installer/launcher` is `MySingingBand.exe`: it starts the server, opens the
+  browser and downloads the splitter on first launch.
+- `installer/constraints.txt` pins the package versions.
 
 ## Your music stays on your PC
 
@@ -107,6 +123,7 @@ repo.
 - [Demucs](https://github.com/facebookresearch/demucs) for the instruments
 - [Signalsmith Stretch](https://signalsmith-audio.co.uk/code/stretch/) for the
   live key change (bundled in `static/vendor`, see the license there)
+- [ffmpeg](https://ffmpeg.org) (GPL), included in the installer as a separate program
 
 ## License
 
