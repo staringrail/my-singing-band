@@ -9,10 +9,10 @@
 //
 // Songs and AI models live in %LOCALAPPDATA%\MySingingBand so they survive updates.
 //
-// First launch installs pip and the Python packages into the private Python
-// (the AI splitter is a few GB, so it is downloaded here rather than shipped in
-// the installer). Every launch after that just starts the server and opens the
-// browser. Closing the window stops the app.
+// Everything the app needs to open ships in the installer. The AI splitter is a
+// few GB, so the first launch downloads it in the background while the app is
+// already usable (demo song, your own stems). setup.txt tells the page how that
+// is going. Closing the window stops the app.
 package main
 
 import (
@@ -22,6 +22,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -31,7 +32,8 @@ const (
 	appTitle = "My Singing Band"
 )
 
-var corePkgs = []string{"fastapi", "uvicorn", "python-multipart", "soundfile", "numpy"}
+// splitterVersion names the marker file; change it when the pinned packages change.
+const splitterVersion = "splitter-1"
 
 func main() {
 	setTitle(appTitle)
@@ -60,44 +62,18 @@ func main() {
 	os.Setenv("PYTHONNOUSERSITE", "1") // ignore packages from any other Python on this PC
 	os.Setenv("PIP_DISABLE_PIP_VERSION_CHECK", "1")
 
-	marker := func(name string) string { return filepath.Join(root, "python", name+".ok") }
-
-	// 1. pip
-	if !exists(filepath.Join(root, "python", "Scripts", "pip.exe")) {
-		step("Setting up (first launch only)...")
-		must(run(py, filepath.Join(root, "python", "get-pip.py"), "--no-warn-script-location"), "installing pip failed")
+	marker := filepath.Join(root, "python", splitterVersion+".ok")
+	setup := filepath.Join(data, "setup.txt")
+	needSplitter := !exists(marker)
+	if needSplitter {
+		setStatus(setup, "installing")
+	} else {
+		setStatus(setup, "ready")
 	}
 
-	// 2. the app itself (small)
-	if !exists(marker("core")) {
-		step("Installing the app...")
-		args := append([]string{"-m", "pip", "install", "--no-warn-script-location"}, corePkgs...)
-		must(run(py, args...), "installing the app failed")
-		touch(marker("core"))
-	}
-
-	// 3. the AI song splitter (big, optional)
-	if !exists(marker("splitter")) {
-		step("Installing the song splitter. This is a few GB and happens once - grab a snack.")
-		extra := "cpu"
-		if hasNvidia() {
-			say("NVIDIA graphics card found - installing the GPU version for fast splitting.")
-			if run(py, "-m", "pip", "install", "--no-warn-script-location",
-				"torch", "torchvision", "torchaudio",
-				"--index-url", "https://download.pytorch.org/whl/cu124") == nil {
-				extra = "gpu"
-			}
-		}
-		if run(py, "-m", "pip", "install", "--no-warn-script-location", "audio-separator["+extra+"]") == nil {
-			touch(marker("splitter"))
-		} else {
-			warn("The song splitter didn't install (see above). The app still works with the demo song and stems you already have. It will try again next launch.")
-		}
-	}
-
-	// 4. run
 	os.Setenv("STEM_LIBRARY", filepath.Join(data, "library"))
 	os.Setenv("STEM_MODELS", filepath.Join(data, "models"))
+	os.Setenv("STEM_SETUP", setup)
 	os.Setenv("PORT", port)
 	os.Setenv("NO_BROWSER", "1")
 
@@ -108,14 +84,27 @@ func main() {
 	must(cmd.Start(), "couldn't start the app")
 
 	go func() {
-		for i := 0; i < 60; i++ {
+		for i := 0; i < 120; i++ {
 			if alreadyRunning(url) {
 				openBrowser(url)
 				say("Open in your browser at " + url + "  -  close this window to quit.")
-				return
+				break
 			}
 			time.Sleep(500 * time.Millisecond)
 		}
+		if !needSplitter {
+			return
+		}
+		step("Downloading the song splitter. This happens once and can take a while.")
+		say("You can already play the demo song. Keep this window open until it's done.")
+		if err := installSplitter(py, appDir); err != nil {
+			setStatus(setup, "failed")
+			warn("The song splitter didn't install (see above). The demo song and stems you already have still work. It will try again the next time you start the app.")
+			return
+		}
+		touch(marker)
+		setStatus(setup, "ready")
+		step("The song splitter is ready. Load a song!")
 	}()
 
 	if err := cmd.Wait(); err != nil {
@@ -123,7 +112,55 @@ func main() {
 	}
 }
 
+// installSplitter installs PyTorch to suit this PC, then audio-separator.
+func installSplitter(py, appDir string) error {
+	pip := func(args ...string) error {
+		base := []string{"-m", "pip", "install", "--no-warn-script-location", "--only-binary", ":all:",
+			"-c", filepath.Join(appDir, "constraints.txt")}
+		return run(py, append(base, args...)...)
+	}
+	if hasNvidia() {
+		cuda, torch, vision := "cu124", "2.6.0", "0.21.0"
+		if computeCapability() >= 12 { // RTX 50 series needs a newer PyTorch
+			cuda, torch, vision = "cu128", "2.7.1", "0.22.1"
+		}
+		say("NVIDIA graphics card found - getting the fast GPU version (several GB).")
+		err := pip("torch=="+torch+"+"+cuda, "torchvision=="+vision+"+"+cuda,
+			"--extra-index-url", "https://download.pytorch.org/whl/"+cuda)
+		if err == nil {
+			return pip("audio-separator[gpu]")
+		}
+		warn("The GPU version didn't install, so songs will split on the processor instead (slower).")
+	}
+	if err := pip("torch==2.6.0", "torchvision==0.21.0"); err != nil {
+		return err
+	}
+	return pip("audio-separator[cpu]")
+}
+
+// computeCapability returns the newest NVIDIA card's generation (8.9 for RTX 40,
+// 12.0 for RTX 50), or 0 if unknown.
+func computeCapability() float64 {
+	out, err := exec.Command("nvidia-smi", "--query-gpu=compute_cap", "--format=csv,noheader").Output()
+	if err != nil {
+		return 0
+	}
+	return newestCapability(string(out))
+}
+
+func newestCapability(out string) float64 {
+	best := 0.0
+	for _, line := range strings.Fields(out) {
+		if v, err := strconv.ParseFloat(line, 64); err == nil && v > best {
+			best = v
+		}
+	}
+	return best
+}
+
 // ---------------------------------------------------------------- helpers
+
+func setStatus(p, s string) { _ = os.WriteFile(p, []byte(s), 0o644) }
 
 func run(name string, args ...string) error {
 	c := exec.Command(name, args...)
@@ -146,6 +183,9 @@ func alreadyRunning(url string) bool {
 }
 
 func openBrowser(url string) {
+	if os.Getenv("MSB_NO_BROWSER") == "1" { // used by the install test
+		return
+	}
 	_ = exec.Command("rundll32", "url.dll,FileProtocolHandler", url).Start()
 }
 

@@ -39,6 +39,9 @@ Source: "build\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "assets\icon.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\server.py"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "..\separate.py"; DestDir: "{app}\app"; Flags: ignoreversion
+Source: "constraints.txt"; DestDir: "{app}\app"; Flags: ignoreversion
+Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "build\ffmpeg-license\*"; DestDir: "{app}\bin"; Flags: ignoreversion
 Source: "..\static\*"; DestDir: "{app}\app\static"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "build\python\*"; DestDir: "{app}\python"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "build\ffmpeg.exe"; DestDir: "{app}\bin"; Flags: ignoreversion
@@ -48,7 +51,7 @@ Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; IconFilename: "{
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; IconFilename: "{app}\icon.ico"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#AppExe}"; Description: "Start My Singing Band now (first start downloads the song splitter)"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\{#AppExe}"; Description: "Start My Singing Band now (the song splitter downloads in the background)"; Flags: postinstall nowait skipifsilent
 
 [UninstallDelete]
 ; packages the app installed into its private Python on first launch
@@ -64,8 +67,8 @@ begin
   begin
     DataDir := ExpandConstant('{localappdata}\MySingingBand');
     if DirExists(DataDir) then
-      if MsgBox('Also delete your split songs and the downloaded AI models?' #13#10 +
-                '(' + DataDir + ')', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+      if SuppressibleMsgBox('Also delete your split songs and the downloaded AI models?' #13#10 +
+                '(' + DataDir + ')', mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES then
         DelTree(DataDir, True, True, True);
   end;
 end;

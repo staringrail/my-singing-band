@@ -1,0 +1,8 @@
+# Shipped inside the installer, so the app opens without downloading anything.
+fastapi
+uvicorn
+python-multipart
+soundfile
+numpy
+# Microsoft's C++ runtime, next to python.exe: PyTorch needs it and not every PC has it.
+msvc-runtime==14.44.35112

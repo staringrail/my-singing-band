@@ -1,0 +1,61 @@
+name: Windows installer
+
+# Builds the installer on Windows, installs it, splits a song with it, and
+# uninstalls it. Pushing a tag like v0.1.0 also publishes it as a release.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["**.md", "docs/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: v
+        shell: pwsh
+        run: |
+          $v = if ($env:GITHUB_REF -like "refs/tags/v*") { $env:GITHUB_REF_NAME.Substring(1) } else { "0.0.$env:GITHUB_RUN_NUMBER" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+      - name: Test the launcher
+        shell: pwsh
+        working-directory: installer/launcher
+        run: go vet ./... && go test ./...
+      - name: Build
+        shell: pwsh
+        run: installer/build.ps1 -Version ${{ steps.v.outputs.version }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installer
+          path: dist/*.exe
+          retention-days: 7
+      - name: Install, split a song, uninstall
+        shell: pwsh
+        run: installer/test-install.ps1 -Setup (Get-ChildItem dist/*.exe).FullName
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: installer
+          path: dist
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist && sha256sum *.exe > SHA256SUMS.txt && cd ..
+          gh release create "$GITHUB_REF_NAME" dist/* --title "My Singing Band ${GITHUB_REF_NAME#v}" --notes-file docs/release-notes.md

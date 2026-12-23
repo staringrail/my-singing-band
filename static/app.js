@@ -423,7 +423,9 @@ async function splitUpload(file) {
   if (!S.backend) return toast("Splitting needs the local app running (start.bat / start.sh).");
   const fd = new FormData(); fd.append("file", file); fd.append("preset", $("#preset").value);
   showBar(true); setBar(2); status("Uploading...");
-  const { job } = await (await fetch("/api/split", { method: "POST", body: fd })).json();
+  const res = await fetch("/api/split", { method: "POST", body: fd });
+  if (!res.ok) { showBar(false); return status((await res.json().catch(() => ({}))).detail || "The split couldn't start.", true); }
+  const { job } = await res.json();
   for (;;) {
     await new Promise((r) => setTimeout(r, 900));
     const j = await (await fetch(`/api/jobs/${job}`)).json();
@@ -800,13 +802,27 @@ addEventListener("keydown", (e) => {
   }
 });
 
+// installed app, first launch: the splitter downloads while the page is already usable
+async function waitForSplitter(msg) {
+  status(msg);
+  for (;;) {
+    await new Promise((r) => setTimeout(r, 5000));
+    let h; try { h = await (await fetch("/api/health", { cache: "no-store" })).json(); } catch { continue; }
+    if (h.setup === "installing") continue;
+    if (h.message) return status(h.message, true);
+    status("The song splitter is ready."); return toast("The song splitter is ready. Load a song!", 5000);
+  }
+}
+
 // backend?
 (async () => {
   try {
     const r = await fetch("/api/health", { cache: "no-store" });
     const h = await r.json();
     S.backend = !!h.ok;
-    if (!h.separator) status("The splitter isn't installed yet. Run start.bat / start.sh once to set it up.", true);
+    if (h.setup === "installing") waitForSplitter(h.message);
+    else if (h.message) status(h.message, true);
+    else if (!h.separator) status("The splitter isn't installed yet. Run start.bat / start.sh once to set it up.", true);
   } catch { S.backend = false; }
   if (!S.backend) {
     $("#splitArea").style.display = "none";

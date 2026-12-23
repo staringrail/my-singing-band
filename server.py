@@ -4,6 +4,7 @@
 """
 from __future__ import annotations
 
+import importlib
 import os
 import shutil
 import tempfile
@@ -24,8 +25,33 @@ app = FastAPI(title="My Singing Band")
 JOBS: dict[str, dict] = {}
 
 
+def setup_state() -> str | None:
+    """How the installed app's splitter download is going: installing, ready or
+    failed. None when run from source."""
+    p = os.environ.get("STEM_SETUP")
+    if not p:
+        return None
+    try:
+        return Path(p).read_text().strip()
+    except OSError:
+        return "failed"
+
+
+def splitter_problem() -> str | None:
+    state = setup_state()
+    if state == "installing":
+        return "The song splitter is still downloading. This happens once; the demo song works in the meantime."
+    if state == "failed":
+        return "The song splitter didn't install. Check your internet connection, then close and restart My Singing Band."
+    return None
+
+
 @app.get("/api/health")
 def health():
+    if splitter_problem():
+        return {"ok": True, "separator": False, "gpu": False, "setup": setup_state(),
+                "message": splitter_problem(), "presets": list(separate.PRESETS)}
+    importlib.invalidate_caches()  # it may have been installed since we started
     try:
         import audio_separator  # noqa: F401
         sep = True
@@ -37,7 +63,7 @@ def health():
         gpu = bool(torch.cuda.is_available())
     except Exception:
         pass
-    return {"ok": True, "separator": sep, "gpu": gpu, "presets": list(separate.PRESETS)}
+    return {"ok": True, "separator": sep, "gpu": gpu, "setup": setup_state(), "presets": list(separate.PRESETS)}
 
 
 @app.get("/api/songs")
@@ -72,6 +98,8 @@ def stem_file(song_id: str, name: str):
 
 @app.post("/api/split")
 async def split(file: UploadFile = File(...), preset: str = Form("best")):
+    if splitter_problem():
+        raise HTTPException(503, splitter_problem())
     suffix = Path(file.filename or "song.mp3").suffix or ".mp3"
     tmpdir = Path(tempfile.mkdtemp(prefix="upload_"))
     src = tmpdir / f"song{suffix}"
