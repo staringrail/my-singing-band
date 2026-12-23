@@ -1,10 +1,14 @@
 # My Singing Band
 
-![icon](installer/assets/icon.png)
+![The whole band playing live: seven cartoon players on stage, with the crowd waving glow sticks and cheering under falling confetti](docs/band-live.gif)
 
 Take any song, split it into parts, and play with it: every part gets a cartoon
 player on stage. Click a player to wake them up or put them to sleep, solo
 them, change the key and speed live, and record your remix.
+
+There's a crowd, too. The more players are awake and the louder they play, the
+higher the hype meter climbs: glow sticks go up, confetti falls, and you can
+click a fan to make them cheer.
 
 ## Install (Windows)
 
