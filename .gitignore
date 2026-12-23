@@ -1,0 +1,16 @@
+# Python environment and caches
+.venv/
+__pycache__/
+*.ok
+
+# Your split songs and the downloaded AI models
+library/
+models/
+
+# Installer output
+dist/
+installer/build/*
+!installer/build/.keep
+
+# Leftovers
+*.check

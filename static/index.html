@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Singing Band</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night:#1a1233; --night2:#251a47; --floor:#3a2a5e; --ink:#1d1433;
+  --cream:#fff6e4; --muted:#b9acd9; --spot:255,236,170;
+  --gold:#ffc83d; --pink:#ff5d8f; --teal:#2ee6c5; --sky:#55b8ff; --lime:#a6e43c; --orange:#ff8a3d; --violet:#b07cff;
+  --panel:#2b1f52; --panel2:#352866; --line:#4a3b80;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --night:#1a1233; --panel:#2b1f52; } }
+:root[data-theme="dark"]{ --night:#1a1233; }
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:var(--night); color:var(--cream);
+  font-family:Nunito,system-ui,sans-serif; font-weight:800;
+  overflow-x:hidden; -webkit-tap-highlight-color:transparent;
+}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{min-height:100%;display:flex;flex-direction:column}
+
+/* ---------- top bar ---------- */
+header{
+  display:flex;align-items:center;gap:12px;padding:14px 20px;
+  position:relative;z-index:3;
+}
+.logo{font-family:"Lilita One",sans-serif;font-size:28px;letter-spacing:.5px;line-height:1;
+  color:var(--gold);text-shadow:3px 3px 0 var(--ink),-1px -1px 0 var(--ink),1px -1px 0 var(--ink),-1px 1px 0 var(--ink);
+  transform:rotate(-2deg);white-space:nowrap}
+.logo span{color:var(--pink)}
+.songname{flex:1;min-width:0;color:var(--muted);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.songname b{color:var(--cream)}
+.chunky{
+  background:var(--gold);color:var(--ink);border:3px solid var(--ink);border-radius:14px;
+  padding:8px 16px;box-shadow:0 4px 0 var(--ink);font-weight:900;font-size:15px;
+  transition:transform .06s, box-shadow .06s; white-space:nowrap;
+}
+.chunky:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.chunky.alt{background:var(--panel2);color:var(--cream)}
+.chunky.pink{background:var(--pink);color:#fff}
+.chunky:disabled{opacity:.45;cursor:default}
+
+/* ---------- stage ---------- */
+.stage{
+  flex:1;position:relative;padding:10px 20px 130px;overflow:hidden;min-height:470px;
+  background:
+    radial-gradient(ellipse 70% 50% at 50% 0%, rgba(176,124,255,.25), transparent 70%),
+    linear-gradient(to bottom, transparent 0 calc(50% - 26px), var(--floor) calc(50% - 26px), #2a1d48 100%);
+  display:flex;flex-direction:column;justify-content:center;
+}
+.curtain{position:absolute;top:0;bottom:0;width:38px;z-index:0;
+  background:repeating-linear-gradient(90deg,#8e1f45 0 12px,#b02a58 12px 22px,#8e1f45 22px 38px);
+  border-bottom:4px solid var(--ink);opacity:.9}
+.curtain.l{left:0;border-right:4px solid var(--ink)} .curtain.r{right:0;border-left:4px solid var(--ink)}
+.valance{position:absolute;left:0;right:0;top:0;height:22px;z-index:1;
+  background:radial-gradient(circle at 20px -6px,#b02a58 18px,transparent 19px) 0 0/40px 22px repeat-x;filter:drop-shadow(0 3px 0 var(--ink))}
+.band{
+  position:relative;z-index:2;max-width:1180px;width:100%;margin:22px auto;
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:18px 12px;padding:0 30px;
+}
+@media (max-width:640px){ .band{padding:0;gap:14px 10px;grid-template-columns:repeat(2,1fr)} .curtain{display:none} }
+
+.member{position:relative;display:flex;flex-direction:column;align-items:center;user-select:none;--lvl:0;--hit:0;--c:var(--gold)}
+.spot{position:absolute;top:-30px;left:50%;width:180px;height:260px;transform:translateX(-50%);
+  background:radial-gradient(ellipse 50% 60% at 50% 100%, rgba(var(--spot),.32), transparent 70%),
+             linear-gradient(to bottom, rgba(var(--spot),.0), rgba(var(--spot),.12));
+  clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);opacity:calc(.35 + var(--lvl)*.9);transition:opacity .25s;pointer-events:none}
+.member.off .spot{opacity:0}
+.hitbox{background:none;border:0;padding:0;display:block;width:100%;max-width:170px;aspect-ratio:1;position:relative;outline:none}
+.hitbox:focus-visible .char{filter:drop-shadow(0 0 0 #fff) drop-shadow(0 0 8px var(--c))}
+.char{width:100%;height:100%;overflow:visible;
+  transform:translateY(calc(var(--hit) * -7px)) scale(calc(1 + var(--lvl)*.06));transform-origin:50% 92%;
+  transition:filter .3s}
+.member.off .char{filter:grayscale(1) brightness(.55)}
+.member:not(.off) .hitbox:hover .char{transform:translateY(-4px) scale(1.04)}
+.member.off .hitbox:hover .char{filter:grayscale(.6) brightness(.75)}
+.pedestal{width:86%;height:22px;margin-top:-14px;border:3px solid var(--ink);border-radius:50%;
+  background:var(--c);box-shadow:0 5px 0 var(--ink);position:relative;z-index:-1;transition:background .3s}
+.member.off .pedestal{background:#4b4070}
+.tag{margin-top:12px;display:flex;align-items:center;gap:6px}
+.name{font-family:"Lilita One";font-size:19px;letter-spacing:.3px;color:var(--c);text-shadow:2px 2px 0 var(--ink)}
+.member.off .name{color:#8a7fb0}
+.key{font-size:11px;border:2px solid var(--line);border-radius:6px;padding:0 5px;color:var(--muted)}
+.mini{display:flex;align-items:center;gap:6px;margin-top:6px;width:100%;max-width:160px}
+.solo{width:30px;height:26px;border-radius:8px;border:2px solid var(--ink);background:var(--panel2);font-size:12px;font-weight:900;flex:none;box-shadow:0 2px 0 var(--ink)}
+.solo.on{background:var(--gold);color:var(--ink)}
+input[type=range].vol{flex:1;accent-color:var(--c);height:20px;min-width:0}
+.zzz{position:absolute;right:8%;top:6%;font-family:"Lilita One";color:var(--muted);font-size:20px;opacity:0;pointer-events:none}
+.member.off .zzz{opacity:1;animation:zzz 2.4s infinite ease-in-out}
+@keyframes zzz{0%{transform:translate(0,6px) scale(.8);opacity:0}30%{opacity:1}100%{transform:translate(14px,-18px) scale(1.15);opacity:0}}
+.notes{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.note{position:absolute;font-size:22px;color:var(--c);text-shadow:2px 2px 0 var(--ink);animation:float 1.4s ease-out forwards}
+@keyframes float{from{transform:translate(0,0) rotate(-10deg);opacity:1}to{transform:translate(var(--dx),-70px) rotate(15deg);opacity:0}}
+
+/* svg parts */
+.ink{stroke:var(--ink);stroke-width:5;stroke-linejoin:round;stroke-linecap:round}
+.eyes-closed{display:none}
+.member.off .eyes-open{display:none}
+.member.off .eyes-closed{display:inline}
+.mouth{transform-box:fill-box;transform-origin:50% 20%;transform:scaleY(calc(.25 + var(--lvl)*1.6))}
+.pump{transform-box:fill-box;transform-origin:center;transform:scale(calc(1 + var(--hit)*.14))}
+.sway{transform-box:fill-box;transform-origin:50% 100%;animation:sway 1.6s ease-in-out infinite alternate}
+.sway.d1{animation-delay:-.5s}.sway.d2{animation-delay:-1s}
+.member.off .sway{animation:none}
+@keyframes sway{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+.cym{transform-box:fill-box;transform-origin:50% 50%;transform:rotate(calc(var(--hit)*-14deg))}
+.strings line{transform-box:fill-box;transform-origin:center;transform:scaleX(calc(1 + var(--lvl)*2.5))}
+.pkey{transform-box:fill-box;transform-origin:50% 0;transition:transform .08s}
+.pkey.down{transform:scaleY(.86);fill:var(--c)}
+.glow{opacity:calc(var(--lvl)*1.4)}
+.arm,.spin{transform-box:view-box}
+.hitL{transform:rotate(calc(var(--hit)*-26deg))}
+.hitR{transform:rotate(calc(var(--lvl)*24deg))}
+.pluck{transform:rotate(calc(var(--hit)*16deg))}
+.strum{transform:rotate(calc(var(--hit)*-22deg))}
+.tapL{transform:translateY(calc(var(--hit)*5px))}
+.tapR{transform:translateY(calc(var(--lvl)*-5px))}
+.spin{animation:spin 1.6s linear infinite}
+.member.off .spin{animation:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.member.off .glow{opacity:0}
+
+/* ---------- console (controls) ---------- */
+.console{position:sticky;bottom:0;z-index:5;background:var(--panel);border-top:4px solid var(--ink);
+  box-shadow:0 -6px 0 rgba(0,0,0,.25);padding:12px 20px 14px}
+.timeline{display:flex;align-items:center;gap:12px;max-width:1180px;margin:0 auto 10px}
+.time{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;min-width:42px;text-align:center}
+.wave{flex:1;height:44px;border:3px solid var(--ink);border-radius:12px;background:var(--night2);cursor:pointer;display:block;min-width:0}
+.controls{display:flex;flex-wrap:wrap;align-items:stretch;justify-content:center;gap:12px;max-width:1180px;margin:0 auto}
+.group{background:var(--panel2);border:3px solid var(--ink);border-radius:16px;padding:8px 10px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 0 var(--ink)}
+.glabel{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);writing-mode:vertical-rl;transform:rotate(180deg)}
+.play{width:62px;height:62px;border-radius:50%;background:var(--pink);border:4px solid var(--ink);box-shadow:0 5px 0 var(--ink);display:grid;place-items:center;flex:none}
+.play:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+.play svg{width:26px;height:26px;fill:#fff}
+.sq{min-width:40px;height:40px;border-radius:11px;border:3px solid var(--ink);background:var(--night2);box-shadow:0 3px 0 var(--ink);font-weight:900;font-size:14px;padding:0 8px}
+.sq:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.sq.on{background:var(--teal);color:var(--ink)}
+.sq.rec.on{background:#ff3b3b;color:#fff;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.6}}
+.readout{min-width:74px;text-align:center;line-height:1}
+.readout b{display:block;font-family:"Lilita One";font-size:26px;color:var(--gold);text-shadow:2px 2px 0 var(--ink)}
+.readout small{font-size:11px;color:var(--muted)}
+input[type=range].tempo{width:120px;accent-color:var(--teal)}
+.toast{position:fixed;left:50%;top:76px;transform:translate(-50%,-20px);background:var(--gold);color:var(--ink);border:3px solid var(--ink);
+  border-radius:12px;padding:8px 14px;box-shadow:0 4px 0 var(--ink);opacity:0;transition:.25s;z-index:20;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (max-width:640px){
+  header{padding:12px 16px;flex-wrap:wrap} .logo{font-size:23px} .songname{order:3;flex-basis:100%}
+  .stage{padding:8px 16px 100px;min-height:0} .console{padding:10px 16px 12px} .group{padding:6px 8px;gap:6px}
+  .glabel{display:none} input[type=range].tempo{width:84px} .sq{min-width:36px;height:36px}
+  .console{position:static} .help{display:none} .play{width:52px;height:52px}
+  .stage{background:radial-gradient(ellipse 70% 30% at 50% 0%, rgba(176,124,255,.25), transparent 70%)}
+}
+
+/* ---------- load panel ---------- */
+.overlay{position:fixed;inset:0;background:rgba(15,9,30,.72);z-index:30;display:none;align-items:center;justify-content:center;padding:16px}
+.overlay.open{display:flex}
+.card{background:var(--panel);border:4px solid var(--ink);border-radius:22px;box-shadow:0 8px 0 var(--ink);width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:20px}
+.card h2{font-family:"Lilita One";font-weight:400;margin:0 0 4px;font-size:28px;color:var(--gold);text-shadow:2px 2px 0 var(--ink)}
+.card p{margin:0 0 14px;color:var(--muted);font-weight:600}
+.drop{border:3px dashed var(--line);border-radius:16px;padding:22px 14px;text-align:center;background:var(--night2);transition:.15s}
+.drop.hover{border-color:var(--gold);background:#30245c}
+.drop b{font-size:17px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+select{font:inherit;background:var(--night2);color:var(--cream);border:3px solid var(--ink);border-radius:10px;padding:6px 8px}
+.bar{height:18px;border:3px solid var(--ink);border-radius:10px;background:var(--night2);overflow:hidden;margin-top:12px;display:none}
+.bar i{display:block;height:100%;width:0;background:repeating-linear-gradient(45deg,var(--teal) 0 10px,#25c9ab 10px 20px);transition:width .4s}
+.status{margin-top:8px;color:var(--muted);font-weight:700;min-height:1.3em}
+.status.err{color:#ff8fa8}
+.recent{margin-top:16px}
+.recent h3{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}
+.recent button.song{display:flex;width:100%;justify-content:space-between;gap:8px;background:var(--night2);border:2px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:6px;text-align:left}
+.recent button.song:hover{border-color:var(--gold)}
+.recent small{color:var(--muted);flex:none}
+.divider{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin:16px 0 4px;text-transform:uppercase;letter-spacing:1px}
+.divider::before,.divider::after{content:"";flex:1;height:3px;border-radius:2px;background:var(--line)}
+/* ---------- audience ---------- */
+.crowd{position:absolute;left:0;right:0;bottom:-6px;height:150px;z-index:4;pointer-events:none;--hype:0;--beat:0}
+.crowd::before{content:"";position:absolute;inset:40% 0 0;background:linear-gradient(to bottom,transparent,rgba(12,7,26,.85))}
+.fan{position:absolute;bottom:0;width:78px;height:104px;pointer-events:auto;cursor:pointer;
+  transform:translateY(calc(var(--beat) * var(--j) * -15px + var(--hype) * -4px)) rotate(var(--tilt,0deg));transition:transform .06s}
+.fan.back{width:62px;height:84px;bottom:34px;filter:brightness(.62)}
+.fan svg{width:100%;height:100%;overflow:visible}
+.fan .arm{transform-box:view-box;transform:rotate(calc(clamp(0, (var(--hype) - var(--th)) * 4, 1) * var(--dir) * 150deg))}
+.fan .stick{opacity:0;transition:opacity .4s}
+.crowd.hyped .fan .stick{opacity:1}
+.crowd.hyped .fan .wave{animation:wave .7s ease-in-out infinite alternate;animation-delay:var(--d)}
+@keyframes wave{from{rotate:-14deg}to{rotate:14deg}}
+.wave{transform-box:view-box;transform-origin:30px 70px}
+.crowd.bored .fan{--tilt:calc(var(--j) * 8deg - 6deg)}
+.fan.cheer{transform:translateY(-30px) scale(1.08)!important;transition:transform .12s}
+.fan .bubble{position:absolute;left:50%;top:-14px;transform:translateX(-50%);background:var(--cream);color:var(--ink);border:3px solid var(--ink);
+  border-radius:12px;padding:1px 8px;font-family:"Lilita One";font-size:15px;white-space:nowrap;box-shadow:0 3px 0 var(--ink);animation:pop .9s ease-out forwards}
+@keyframes pop{0%{transform:translate(-50%,8px) scale(.5);opacity:0}20%{transform:translate(-50%,0) scale(1.1);opacity:1}80%{opacity:1}100%{transform:translate(-50%,-14px);opacity:0}}
+.hype{position:absolute;top:30px;right:56px;z-index:5;display:flex;align-items:center;gap:8px;background:var(--panel);border:3px solid var(--ink);
+  border-radius:14px;padding:6px 10px;box-shadow:0 4px 0 var(--ink)}
+.hype b{font-family:"Lilita One";font-weight:400;font-size:15px;color:var(--pink);letter-spacing:.5px}
+.hbar{width:120px;height:14px;border:3px solid var(--ink);border-radius:8px;background:var(--night2);overflow:hidden}
+.hbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--gold),var(--pink));transition:width .15s}
+.hype small{color:var(--muted);font-size:12px;min-width:66px}
+.confetti{position:absolute;top:-12px;width:9px;height:14px;z-index:6;pointer-events:none;border:2px solid var(--ink);border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translate(var(--dx),110vh) rotate(var(--r))}}
+@media (prefers-reduced-motion:reduce){.crowd.hyped .fan .wave{animation:none}.confetti{display:none}}
+.empty{position:relative;z-index:2;text-align:center;margin:70px auto 0;max-width:420px}
+.empty h1{font-family:"Lilita One";font-weight:400;font-size:40px;margin:0;color:var(--gold);text-shadow:3px 3px 0 var(--ink)}
+.empty p{color:var(--muted);font-weight:700}
+.help{color:var(--muted);font-size:12px;text-align:center;margin-top:10px;font-weight:700}
+.help kbd{border:2px solid var(--line);border-radius:5px;padding:0 4px;font-family:inherit}
+@media (max-width:640px){
+  .crowd{height:110px} .fan{width:58px;height:78px} .fan.back{width:46px;height:62px;bottom:26px}
+  .hype{top:auto;bottom:112px;right:16px;padding:4px 8px} .hbar{width:70px} .hype small{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">MY SINGING <span>BAND</span></div>
+    <div class="songname" id="songname">No song loaded</div>
+    <button class="chunky alt" id="diceBtn" title="Random remix (R)">🎲 Remix</button>
+    <button class="chunky" id="loadBtn">Load song</button>
+  </header>
+
+  <main class="stage">
+    <div class="valance"></div><div class="curtain l"></div><div class="curtain r"></div>
+    <div class="empty" id="empty">
+      <h1>The band is waiting</h1>
+      <p>Load a song and every part of it gets its own player on stage. Click a player to wake them up or send them to sleep.</p>
+      <button class="chunky" id="emptyLoad">Load a song</button>
+    </div>
+    <div class="band" id="band"></div>
+    <div class="hype" id="hype" hidden><b>HYPE</b><div class="hbar"><i id="hypeBar"></i></div><small id="hypeWord">chilling</small></div>
+    <div class="crowd" id="crowd" aria-hidden="true"></div>
+  </main>
+
+  <section class="console">
+    <div class="timeline">
+      <span class="time" id="tCur">0:00</span>
+      <canvas class="wave" id="wave"></canvas>
+      <span class="time" id="tDur">0:00</span>
+    </div>
+    <div class="controls">
+      <div class="group">
+        <button class="play" id="playBtn" aria-label="Play"><svg viewBox="0 0 24 24" id="playIcon"><path d="M7 4.5v15l13-7.5z"/></svg></button>
+        <button class="sq" id="backBtn" title="Back 5 s (←)">⟲5</button>
+        <button class="sq" id="loopBtn" title="Loop song (L)">🔁</button>
+      </div>
+      <div class="group">
+        <span class="glabel">Key</span>
+        <button class="sq" id="octDn" title="Octave down">−8va</button>
+        <button class="sq" id="semDn" title="Semitone down (↓)">♭</button>
+        <div class="readout"><b id="pitchOut">0</b><small>semitones</small></div>
+        <button class="sq" id="semUp" title="Semitone up (↑)">♯</button>
+        <button class="sq" id="octUp" title="Octave up">+8va</button>
+      </div>
+      <div class="group">
+        <span class="glabel">Speed</span>
+        <input type="range" class="tempo" id="tempo" min="50" max="150" step="1" value="100" aria-label="Speed">
+        <div class="readout"><b id="tempoOut">100%</b><small>speed</small></div>
+      </div>
+      <div class="group">
+        <span class="glabel">Volume</span>
+        <button class="sq" id="muteBtn" title="Mute (M)">🔊</button>
+        <input type="range" class="tempo" id="masterVol" min="0" max="150" step="1" value="100" aria-label="Master volume">
+        <div class="readout"><b id="volOut">100%</b><small>volume</small></div>
+      </div>
+      <div class="group">
+        <button class="sq" id="natBtn" title="Keep voices natural when changing key (formant correction)">🗣 Natural</button>
+        <button class="sq" id="allBtn" title="Everyone on (A)">All on</button>
+        <button class="sq" id="resetBtn" title="Reset key and speed (0)">Reset</button>
+        <button class="sq rec" id="recBtn" title="Record what you hear">● Rec</button>
+      </div>
+    </div>
+    <div class="help"><kbd>Space</kbd> play · <kbd>1</kbd>–<kbd>7</kbd> wake/sleep · <kbd>Shift</kbd>+number solo · <kbd>↑</kbd><kbd>↓</kbd> key · <kbd>[</kbd><kbd>]</kbd> speed · <kbd>R</kbd> remix · <kbd>M</kbd> mute · <kbd>-</kbd><kbd>=</kbd> volume</div>
+  </section>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="card">
+    <h2>Load a song</h2>
+    <p id="loadIntro">Drop an MP3 and it gets split into vocals, backing vocals, drums, bass, guitar, piano and the rest.</p>
+    <div id="splitArea">
+      <label class="drop" id="drop">
+        <input type="file" id="fileIn" accept="audio/*" hidden>
+        <b>Drop a song here</b><br><span style="color:var(--muted);font-weight:600">or click to pick an MP3, WAV, FLAC or M4A</span>
+      </label>
+      <div class="row">
+        <span style="color:var(--muted)">Split quality</span>
+        <select id="preset">
+          <option value="best">Best · 7 players (Roformer + Demucs 6-stem)</option>
+          <option value="clean4">Clean · 5 players (Demucs fine-tuned)</option>
+          <option value="fast">Fast preview · 5 players</option>
+        </select>
+      </div>
+      <div class="bar" id="bar"><i></i></div>
+      <div class="status" id="status"></div>
+      <div class="recent" id="recent"></div>
+      <div class="divider">or</div>
+    </div>
+    <div class="row">
+      <label class="chunky alt" style="display:inline-block">
+        <input type="file" id="stemsIn" accept="audio/*" multiple hidden>Use stems I already have
+      </label>
+      <button class="chunky alt" id="demoBtn">Play the demo song</button>
+      <button class="chunky alt" id="closeLoad" style="margin-left:auto">Close</button>
+    </div>
+    <p style="margin:12px 0 0;font-size:13px">Stems you already have: pick several audio files at once. Names like <i>vocals</i>, <i>backing</i>, <i>drums</i>, <i>bass</i>, <i>guitar</i>, <i>piano</i> pick the player.</p>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>window.STRETCH_URL = window.STRETCH_URL || "./vendor/SignalsmithStretch.mjs";</script>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
